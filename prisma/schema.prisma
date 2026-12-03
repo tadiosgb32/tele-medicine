@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -30,9 +30,9 @@ enum MeetingStatus {
 }
 
 model Doctor {
-  id             String                @id @default(uuid()) @db.Uuid
-  fullName       String                @map("full_name")
-  email          String                @unique
+  id             String                @id @default(uuid()) @db.Char(36)
+  fullName       String                @map("full_name") @db.VarChar(160)
+  email          String                @unique @db.VarChar(191)
   googleAccount  DoctorGoogleAccount?
   consultations  Consultation[]
   createdAt      DateTime              @default(now()) @map("created_at")
@@ -42,9 +42,9 @@ model Doctor {
 }
 
 model Patient {
-  id             String           @id @default(uuid()) @db.Uuid
-  fullName       String           @map("full_name")
-  email          String?          @unique
+  id             String           @id @default(uuid()) @db.Char(36)
+  fullName       String           @map("full_name") @db.VarChar(160)
+  email          String?          @unique @db.VarChar(191)
   consultations  Consultation[]
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
@@ -53,11 +53,11 @@ model Patient {
 }
 
 model Consultation {
-  id             String                @id @default(uuid()) @db.Uuid
-  doctorId       String                @map("doctor_id") @db.Uuid
-  patientId      String                @map("patient_id") @db.Uuid
-  title          String
-  description    String?
+  id             String                @id @default(uuid()) @db.Char(36)
+  doctorId       String                @map("doctor_id") @db.Char(36)
+  patientId      String                @map("patient_id") @db.Char(36)
+  title          String                @db.VarChar(200)
+  description    String?               @db.Text
   startsAt       DateTime              @map("starts_at")
   endsAt         DateTime              @map("ends_at")
   status         ConsultationStatus    @default(REQUESTED)
@@ -73,14 +73,14 @@ model Consultation {
 }
 
 model DoctorGoogleAccount {
-  id                    String        @id @default(uuid()) @db.Uuid
-  doctorId              String        @unique @map("doctor_id") @db.Uuid
-  googleSubject         String        @unique @map("google_subject")
-  googleEmail           String        @map("google_email")
-  encryptedAccessToken  String?       @map("encrypted_access_token")
-  encryptedRefreshToken String        @map("encrypted_refresh_token")
+  id                    String        @id @default(uuid()) @db.Char(36)
+  doctorId              String        @unique @map("doctor_id") @db.Char(36)
+  googleSubject         String        @unique @map("google_subject") @db.VarChar(191)
+  googleEmail           String        @map("google_email") @db.VarChar(191)
+  encryptedAccessToken  String?       @map("encrypted_access_token") @db.Text
+  encryptedRefreshToken String        @map("encrypted_refresh_token") @db.Text
   accessTokenExpiresAt  DateTime?     @map("access_token_expires_at")
-  scopes                String[]
+  scopes                Json
   status                AccountStatus @default(ACTIVE)
   connectedAt           DateTime      @default(now()) @map("connected_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
@@ -90,17 +90,17 @@ model DoctorGoogleAccount {
 }
 
 model ConsultationMeeting {
-  id                 String        @id @default(uuid()) @db.Uuid
-  consultationId     String        @unique @map("consultation_id") @db.Uuid
-  doctorId           String        @map("doctor_id") @db.Uuid
-  googleEventId      String?       @map("google_event_id")
-  googleMeetSpace    String?       @map("google_meet_space")
-  meetingUrl         String?       @map("meeting_url")
-  status             MeetingStatus @default(PENDING)
-  conferenceRequestId String       @unique @map("conference_request_id")
-  createdAt          DateTime      @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
-  consultation       Consultation  @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  id                  String        @id @default(uuid()) @db.Char(36)
+  consultationId      String        @unique @map("consultation_id") @db.Char(36)
+  doctorId            String        @map("doctor_id") @db.Char(36)
+  googleEventId       String?       @map("google_event_id") @db.VarChar(255)
+  googleMeetSpace     String?       @map("google_meet_space") @db.VarChar(255)
+  meetingUrl          String?       @map("meeting_url") @db.VarChar(2048)
+  status              MeetingStatus @default(PENDING)
+  conferenceRequestId String        @unique @map("conference_request_id") @db.VarChar(191)
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+  consultation        Consultation  @relation(fields: [consultationId], references: [id], onDelete: Cascade)
 
   @@index([doctorId, status])
   @@map("consultation_meetings")
