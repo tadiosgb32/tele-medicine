@@ -1,38 +1,45 @@
 # Telemedicine API
 
-A modular Node.js + TypeScript backend foundation for a telemedicine platform, designed around doctor-owned Google Meet consultations.
+Node.js + TypeScript REST API for a telemedicine platform with a Vue.js frontend and doctor-owned Google Meet consultations.
 
-## Stack
-- Node.js 22+
-- TypeScript (ES modules)
-- Express 5
+## Technology
+- Node.js 22+, TypeScript, Express 5
 - MySQL 8+ with Prisma ORM
-- Google APIs (OAuth 2.0, Calendar, Meet)
-- Zod, Helmet, CORS, Pino HTTP logging
+- Google OAuth 2.0, Google Calendar API and Google Meet
+- Zod, Helmet, CORS and Pino
 
-## Architecture
-Each business module follows a layered structure:
-- `*.model.ts`: application-level model/types
-- `*.dto.ts`: request input contracts
-- `*.validator.ts`: input validation schemas
-- `*.repository.ts`: database persistence
-- `*.service.ts`: business rules and orchestration
-- `*.controller.ts`: HTTP request/response handling
-- `*.routes.ts`: endpoint registration
+## Backend structure (MVC; no server-rendered Views)
 
-Prisma is retained only as the ORM and migration tool for MySQL. It does not replace controllers, services, repositories, or application models. MySQL uses CHAR(36) UUID columns and JSON for OAuth scopes.
+```text
+src/
+├── config/          # Environment, database and logger configuration
+├── models/          # MySQL-backed application models (Prisma)
+├── controllers/     # HTTP request/response handlers
+├── routes/          # REST API route definitions
+├── services/        # Business logic and integrations
+├── repositories/    # Data access abstractions
+├── validators/      # Request validation
+├── middleware/      # Authentication, authorization and error handling
+├── shared/          # Shared types, errors and response helpers
+├── modules/         # Feature implementations during modular development
+├── app.ts
+└── server.ts
+prisma/
+└── schema.prisma    # MySQL schema and migrations
+```
 
-## Getting started
-1. Create a MySQL 8+ database named `telemedicine` and a dedicated database user.
-2. Copy `.env.example` to `.env` and set the MySQL `DATABASE_URL`.
-3. Install dependencies: `npm install`
-4. Generate Prisma client: `npm run db:generate`
-5. Apply migrations: `npm run db:migrate`
-6. Start: `npm run dev`
+The frontend is Vue.js, so this backend intentionally has **no `views/` directory** and does not render HTML pages. Controllers return JSON for the Vue application. The explicit MVC entry points are `src/models`, `src/controllers`, and `src/routes`. Services and repositories keep business rules and persistence concerns separate.
 
-## API
-- `GET /api/v1/health` — service health
-- Doctor, patient, consultation, and Google integration modules are organized under `src/modules`.
+## Setup
+1. Create a MySQL 8+ database named `telemedicine`.
+2. Copy `.env.example` to `.env` and configure `DATABASE_URL`.
+3. Run `npm install`.
+4. Run `npm run db:generate`.
+5. Run `npm run db:migrate`.
+6. Run `npm run dev`.
 
-## Security status
-This repository is an architecture scaffold, not a production-ready clinical system yet. Doctor/patient routes need authentication and authorization middleware before public deployment. Google OAuth state persistence/validation, encrypted token storage, callback handling, token refresh, and meeting creation must be completed before enabling real consultations. Never store Google passwords or allow a request-supplied doctor ID to select another doctor's Google credentials.
+## Health endpoint
+`GET /api/v1/health`
+
+## Security and implementation status
+This repository is an application scaffold. Add and enforce authentication/role authorization before exposing doctor and patient management endpoints. Google OAuth state must be stored and validated server-side, tokens encrypted at rest, and each doctor's Google credentials must only be used for that authenticated doctor's consultations. Google Meet creation is not yet production-ready.
