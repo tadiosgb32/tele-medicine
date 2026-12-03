@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  DISCONNECTED
+  REAUTH_REQUIRED
+}
+
+enum ConsultationStatus {
+  REQUESTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MeetingStatus {
+  PENDING
+  READY
+  FAILED
+  CANCELLED
+  ENDED
+}
+
+model Doctor {
+  id             String                @id @default(uuid()) @db.Uuid
+  fullName       String                @map("full_name")
+  email          String                @unique
+  googleAccount  DoctorGoogleAccount?
+  consultations  Consultation[]
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  @@map("doctors")
+}
+
+model Patient {
+  id             String           @id @default(uuid()) @db.Uuid
+  fullName       String           @map("full_name")
+  email          String?          @unique
+  consultations  Consultation[]
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@map("patients")
+}
+
+model Consultation {
+  id             String                @id @default(uuid()) @db.Uuid
+  doctorId       String                @map("doctor_id") @db.Uuid
+  patientId      String                @map("patient_id") @db.Uuid
+  title          String
+  description    String?
+  startsAt       DateTime              @map("starts_at")
+  endsAt         DateTime              @map("ends_at")
+  status         ConsultationStatus    @default(REQUESTED)
+  doctor         Doctor                @relation(fields: [doctorId], references: [id])
+  patient        Patient               @relation(fields: [patientId], references: [id])
+  meeting        ConsultationMeeting?
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+  @@map("consultations")
+}
+
+model DoctorGoogleAccount {
+  id                    String        @id @default(uuid()) @db.Uuid
+  doctorId              String        @unique @map("doctor_id") @db.Uuid
+  googleSubject         String        @unique @map("google_subject")
+  googleEmail           String        @map("google_email")
+  encryptedAccessToken  String?       @map("encrypted_access_token")
+  encryptedRefreshToken String        @map("encrypted_refresh_token")
+  accessTokenExpiresAt  DateTime?     @map("access_token_expires_at")
+  scopes                String[]
+  status                AccountStatus @default(ACTIVE)
+  connectedAt           DateTime      @default(now()) @map("connected_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+  doctor                Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("doctor_google_accounts")
+}
+
+model ConsultationMeeting {
+  id                 String        @id @default(uuid()) @db.Uuid
+  consultationId     String        @unique @map("consultation_id") @db.Uuid
+  doctorId           String        @map("doctor_id") @db.Uuid
+  googleEventId      String?       @map("google_event_id")
+  googleMeetSpace    String?       @map("google_meet_space")
+  meetingUrl         String?       @map("meeting_url")
+  status             MeetingStatus @default(PENDING)
+  conferenceRequestId String       @unique @map("conference_request_id")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  consultation       Consultation  @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, status])
+  @@map("consultation_meetings")
+}
